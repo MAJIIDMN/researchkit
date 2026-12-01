@@ -122,3 +122,13 @@ async def test_llm_judge_clamps_scores_and_requires_every_criterion():
     assert judgement.scores == {"accuracy": 1.0, "structure": 0.5} and judgement.overall == 0.75
     with pytest.raises(ValueError, match="structure"):
         await judge.judge("q", report, rubric)
+
+
+async def test_researcher_keeps_round_one_findings_when_round_two_fails(make_ctx):
+    llm = ScriptedLLM()
+    llm.add(ExtractOut, {"findings": [{"claim": "6 MW plant", "quote": QUOTE, "url": ENERGY}]})
+    # No QueriesOut queued: the round-two query call raises.
+    task = SubQuestion(id="s1", question="tidal plant capacity", queries=["tidal plant capacity"])
+    result = await RESEARCHERS.create({"impl": "llm"}, ctx=make_ctx(llm)).research(task)
+    assert [f.claim for f in result.findings] == ["6 MW plant"]
+    assert result.error and "LookupError" in result.error

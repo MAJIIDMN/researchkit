@@ -96,6 +96,7 @@ class ExtractiveResearcher:
         threshold = min(self.params.min_overlap, max(1, len(target) // 2))
         scored: list[tuple[int, str, str]] = []
         sources: list[str] = []
+        error = None
         try:
             for query in task.queries or [task.question]:
                 for hit in await session.search(query, self.params.hits_per_query):
@@ -109,6 +110,8 @@ class ExtractiveResearcher:
                             scored.append((score, page.url, sentence))
         except ToolCallLimit:
             self.ctx.tracer.emit(agent, "tool.limit")
+        except Exception as e:
+            error = f"{type(e).__name__}: {e}"
 
         scored.sort(key=lambda s: (-s[0], s[1], s[2]))
         seen: set[str] = set()
@@ -122,7 +125,9 @@ class ExtractiveResearcher:
             )
             if len(findings) == self.params.max_findings:
                 break
-        return Findings(sub_question_id=task.id, findings=findings, sources=sorted(set(sources)))
+        return Findings(
+            sub_question_id=task.id, findings=findings, sources=sorted(set(sources)), error=error
+        )
 
 
 @PLANNERS.register("heuristic", params=HeuristicPlannerParams)

@@ -161,25 +161,33 @@ class LLMResearcher:
         sources: list[str] = []
         tried: list[str] = []
         queries = list(task.queries)
-        for round_ in range(p.rounds):
-            if round_ > 0:
-                if len(findings) >= p.min_findings:
-                    break
-                out, _ = await llm.generate_structured(
-                    prompts.RESEARCH_QUERIES.format(n=2),
-                    f"{brief}Already tried: {tried}",
-                    QueriesOut,
+        error = None
+        # Failures in a later round keep what earlier rounds found.
+        try:
+            for round_ in range(p.rounds):
+                if round_ > 0:
+                    if len(findings) >= p.min_findings:
+                        break
+                    out, _ = await llm.generate_structured(
+                        prompts.RESEARCH_QUERIES.format(n=2),
+                        f"{brief}Already tried: {tried}",
+                        QueriesOut,
+                    )
+                    queries = out.queries
+                pages = await self._gather(session, queries, tried, sources)
+                if not pages:
+                    continue
+                findings += await self._extract(
+                    llm, brief, pages, task.id, p.max_findings - len(findings)
                 )
-                queries = out.queries
-            pages = await self._gather(session, queries, tried, sources)
-            if not pages:
-                continue
-            findings += await self._extract(
-                llm, brief, pages, task.id, p.max_findings - len(findings)
-            )
-            if len(findings) >= p.max_findings or session.calls_left <= 0:
-                break
-        return Findings(sub_question_id=task.id, findings=findings, sources=sorted(set(sources)))
+                if len(findings) >= p.max_findings or session.calls_left <= 0:
+                    break
+        except Exception as e:
+            error = f"{type(e).__name__}: {e}"
+
+        return Findings(
+            sub_question_id=task.id, findings=findings, sources=sorted(set(sources)), error=error
+        )
 
     async def _gather(
         self, session, queries: list[str], tried: list[str], sources: list[str]
