@@ -17,6 +17,7 @@ _MARKERS = re.compile(r"\s*\[\d+\]")
 
 class ReportMetrics(BaseModel):
     cited_statements: int
+    citation_coverage: float | None
     citation_validity: float | None
     citation_support: float | None
     key_fact_recall: float | None
@@ -63,13 +64,15 @@ def key_fact_recall(markdown: str, key_facts: list[str]) -> float | None:
 
 def compute(report: Report, notes: NotesStore, key_facts: list[str]) -> ReportMetrics:
     cited, support = citation_support(report, notes)
+    statements = len(_statements(report.markdown))
     n = len(report.citations)
+    # validate_report lists bad URLs as is and dangling markers as "[n] (no such citation)".
+    dangling = sum(u.startswith("[") for u in report.invalid_citations)
+    bad_urls = len(report.invalid_citations) - dangling
     return ReportMetrics(
         cited_statements=cited,
-        citation_validity=(n - len([u for u in report.invalid_citations if not u.startswith("[")]))
-        / n
-        if n
-        else None,
+        citation_coverage=cited / statements if statements else None,
+        citation_validity=(n - bad_urls) / (n + dangling) if n + dangling else None,
         citation_support=support,
         key_fact_recall=key_fact_recall(report.markdown, key_facts),
         unique_sources=len(set(report.citations)),

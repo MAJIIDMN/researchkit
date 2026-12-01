@@ -39,7 +39,13 @@ def summarize(rows: list[EvalRow]) -> dict[str, Any]:
     if not rows:
         return {}
     criteria = sorted({k for r in rows for k in r.scores})
-    metric_names = ["citation_validity", "citation_support", "key_fact_recall", "unique_sources"]
+    metric_names = [
+        "citation_coverage",
+        "citation_validity",
+        "citation_support",
+        "key_fact_recall",
+        "unique_sources",
+    ]
     return {
         "system": rows[0].system,
         "questions": len(rows),

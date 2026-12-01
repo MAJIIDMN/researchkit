@@ -72,3 +72,15 @@ def test_every_toy_key_fact_appears_in_the_corpus(fixtures_path):
         if f.lower() not in corpus
     ]
     assert missing == []
+
+
+def test_dangling_markers_count_against_validity_and_coverage_counts_uncited():
+    report = REPORT.model_copy(
+        update={
+            "markdown": REPORT.markdown + "\n- An uncited claim.",
+            "invalid_citations": ["[3] (no such citation)"],
+        }
+    )
+    m = compute(report, _notes(), [])
+    assert m.citation_validity == pytest.approx(2 / 3)
+    assert m.citation_coverage == pytest.approx(3 / 5)
