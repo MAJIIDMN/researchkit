@@ -52,12 +52,20 @@ class ToolSession:
 
     async def search(self, query: str, k: int = 5) -> list[SearchHit]:
         """Returns [] without spending a call when another researcher already ran the query."""
-        if not self.box.notes.claim_query(query):
+        notes = self.box.notes
+        if notes.query_seen(query):
             self.box.tracer.emit(self.agent, "tool.skip", tool="search", query=query)
             return []
+        # Claim only once the call is paid for, and give it back if the search fails, so a query
+        # that never ran is not skipped by every other researcher.
         self._spend()
-        async with self.box._search_sem:
-            hits = await self.box._search.search(query, k)
+        notes.claim_query(query)
+        try:
+            async with self.box._search_sem:
+                hits = await self.box._search.search(query, k)
+        except BaseException:
+            notes.release_query(query)
+            raise
         self.box.tracer.emit(self.agent, "tool.search", query=query, hits=[h.url for h in hits])
         return hits
 

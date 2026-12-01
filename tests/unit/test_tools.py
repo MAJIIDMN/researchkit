@@ -82,3 +82,21 @@ def test_content_tokens_stem_common_suffixes():
         "colony",
         "colony",
     ]
+
+
+async def test_a_failed_search_does_not_block_the_query_for_others(fixtures_path):
+    box = _box(fixtures_path)
+    empty = box.session("a", 0)
+    with pytest.raises(ToolCallLimit):
+        await empty.search("kelp farming")
+
+    class Broken:
+        async def search(self, query, k):
+            raise ConnectionError("provider down")
+
+    real = box._search
+    box._search = Broken()
+    with pytest.raises(ConnectionError):
+        await box.session("b", 5).search("kelp farming")
+    box._search = real
+    assert await box.session("c", 5).search("kelp farming")

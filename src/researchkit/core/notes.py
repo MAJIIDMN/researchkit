@@ -30,6 +30,9 @@ class NotesStore:
         self._queries.add(key)
         return True
 
+    def release_query(self, query: str) -> None:
+        self._queries.discard(self._query_key(query))
+
     def add_page(self, page: Page) -> None:
         if page.error is None:
             self._pages[page.url] = page
