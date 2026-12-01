@@ -25,7 +25,7 @@ COLUMNS = [
 
 def _fmt(key: str, value: Any) -> str:
     if value is None:
-        return "—"
+        return "n/a"
     if key == "cost_usd_per_report":
         return f"{value:.4f}"
     if isinstance(value, float):

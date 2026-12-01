@@ -13,4 +13,4 @@ def test_table_has_one_row_per_system_and_dashes_for_missing():
     lines = table.strip().splitlines()
     assert lines[0].startswith("Dataset: `toy.jsonl` (2 questions)")
     assert lines[-2].startswith("| single | 0.50 |") and "0.0000" in lines[-2]
-    assert lines[-1].startswith("| multi | 0.75 | — |")
+    assert lines[-1].startswith("| multi | 0.75 | n/a |")
