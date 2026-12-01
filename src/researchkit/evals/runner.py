@@ -21,7 +21,7 @@ class EvalRow(BaseModel):
     id: str
     system: str
     run_id: str
-    overall: float
+    overall: float | None
     scores: dict[str, float]
     metrics: dict[str, Any]
     llm_calls: int
@@ -76,20 +76,25 @@ async def evaluate(
         ctx = build_context(run_cfg, settings, run_id=f"{q.id}-{new_run_id()}")
         result = await run_question(q.question, ctx)
         save_result(result, ctx.run_dir)
-        judgement = await judge.judge(q.question, result.report, rubric)
+        errors = list(result.errors)
+        try:
+            judgement = await judge.judge(q.question, result.report, rubric)
+        except Exception as e:  # one bad judge reply must not lose the other rows
+            judgement = None
+            errors.append(f"judge: {type(e).__name__}: {e}")
         metrics = compute(result.report, ctx.notes, q.key_facts)
         rows.append(
             EvalRow(
                 id=q.id,
                 system=config.name,
                 run_id=result.run_id,
-                overall=judgement.overall,
-                scores=judgement.scores,
+                overall=judgement.overall if judgement else None,
+                scores=judgement.scores if judgement else {},
                 metrics=metrics.model_dump(),
                 llm_calls=result.usage.calls,
                 cost_usd=round(result.usage.cost_usd, 6),
                 duration_s=result.duration_s,
-                errors=result.errors,
+                errors=errors,
             )
         )
     summary = summarize(rows)
