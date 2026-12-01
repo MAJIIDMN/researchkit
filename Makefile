@@ -7,7 +7,7 @@ DATASET ?= evals/toy_questions.jsonl
 SYSTEMS ?= configs/systems/single.yaml configs/systems/multi_no_critic.yaml configs/systems/multi.yaml
 QUESTION ?= How did kelp farming change the economy, and how did the tern colony recover?
 
-.PHONY: help setup lint format test run eval ablation serve stages
+.PHONY: help setup lint format test run eval ablation serve stages docker
 
 help:             ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
@@ -41,3 +41,6 @@ serve:            ## live trace viewer on http://localhost:8501
 
 stages:           ## list the implementations each stage can use
 	$(RUN) researchkit stages
+
+docker:           ## build the image and serve the viewer on http://localhost:8501
+	docker compose up --build
