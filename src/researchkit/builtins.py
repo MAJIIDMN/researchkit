@@ -9,4 +9,6 @@ import researchkit.llm.anthropic_client
 import researchkit.llm.openai_compat
 import researchkit.llm.scripted
 import researchkit.orchestrators
-import researchkit.tools.fixture  # noqa: F401
+import researchkit.tools.fixture
+import researchkit.tools.http
+import researchkit.tools.tavily  # noqa: F401

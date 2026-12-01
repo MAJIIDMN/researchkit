@@ -60,3 +60,11 @@ def test_deep_merge_does_not_mutate_inputs():
 
 def test_repo_base_config_loads():
     assert load_config("configs/base.yaml").orchestrator.impl == "pipeline"
+
+
+def test_every_repo_config_loads():
+    from pathlib import Path
+
+    for path in sorted(Path("configs").rglob("*.yaml")):
+        if path.name != "pricing.yaml":
+            load_config(path)
