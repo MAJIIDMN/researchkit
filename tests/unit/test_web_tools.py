@@ -133,3 +133,19 @@ async def test_tavily_maps_results_drops_non_http_and_caches(tmp_path):
 def test_tavily_without_key_fails_clearly():
     with pytest.raises(ValueError, match="TAVILY_API_KEY"):
         TavilySearch(TavilyParams(cache_dir=None))
+
+
+async def test_slow_server_hits_the_total_deadline():
+    import asyncio
+
+    class Drip(httpx2.AsyncByteStream):
+        async def __aiter__(self):
+            while True:
+                await asyncio.sleep(0.05)
+                yield b"x"
+
+    page = await _fetcher(
+        lambda r: httpx2.Response(200, stream=Drip(), headers={"content-type": "text/plain"}),
+        timeout_s=0.3,
+    ).fetch("https://slow.example/")
+    assert page.error and "timed out" in page.error

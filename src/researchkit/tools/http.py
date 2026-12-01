@@ -111,7 +111,11 @@ class HttpFetcher:
         if cached is not None:
             return Page.model_validate(cached)
         try:
-            page = await self._fetch(url)
+            # httpx timeouts apply per read; this bounds a server that drips bytes slowly.
+            async with asyncio.timeout(self.params.timeout_s):
+                page = await self._fetch(url)
+        except TimeoutError:
+            return Page(url=url, error=f"timed out after {self.params.timeout_s}s")
         except UnsafeURL as e:
             return Page(url=url, error=f"blocked: {e}")
         except Exception as e:
