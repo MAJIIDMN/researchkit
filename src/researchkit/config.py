@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from researchkit.core.registry import StageSpec
@@ -81,10 +81,15 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    anthropic_api_key: str | None = None
-    openai_api_key: str | None = None
+    # SecretStr keeps keys out of reprs, logs and tracebacks; read them with `secret()`.
+    anthropic_api_key: SecretStr | None = None
+    openai_api_key: SecretStr | None = None
     openai_base_url: str | None = None
-    tavily_api_key: str | None = None
+    tavily_api_key: SecretStr | None = None
+
+
+def secret(value: SecretStr | None) -> str | None:
+    return value.get_secret_value() if value else None
 
 
 def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:

@@ -9,7 +9,7 @@ from typing import Any, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from researchkit.config import Settings
+from researchkit.config import Settings, secret
 from researchkit.core.registry import LLM_CLIENTS
 from researchkit.core.schemas import Usage
 from researchkit.llm.schema import parse_json, strict_schema
@@ -92,4 +92,4 @@ class AnthropicLLM:
 @LLM_CLIENTS.register("anthropic", params=AnthropicParams)
 def _anthropic(params: AnthropicParams, settings: Settings | None = None, **_: Any) -> AnthropicLLM:
     # api_key=None lets the SDK resolve ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an `ant` profile.
-    return AnthropicLLM(params, api_key=settings.anthropic_api_key if settings else None)
+    return AnthropicLLM(params, api_key=secret(settings.anthropic_api_key) if settings else None)

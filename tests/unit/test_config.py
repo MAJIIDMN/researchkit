@@ -68,3 +68,12 @@ def test_every_repo_config_loads():
     for path in sorted(Path("configs").rglob("*.yaml")):
         if path.name != "pricing.yaml":
             load_config(path)
+
+
+def test_settings_never_show_api_keys(monkeypatch):
+    from researchkit.config import Settings, secret
+
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-test-not-a-real-key")
+    settings = Settings(_env_file=None)
+    assert "tvly-test" not in repr(settings) and "tvly-test" not in str(settings.model_dump())
+    assert secret(settings.tavily_api_key) == "tvly-test-not-a-real-key"

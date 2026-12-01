@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from researchkit.config import Settings
+from researchkit.config import Settings, secret
 from researchkit.core.registry import SEARCH
 from researchkit.core.schemas import SearchHit
 from researchkit.tools.cache import JsonCache
@@ -68,4 +68,4 @@ class TavilySearch:
 
 @SEARCH.register("tavily", params=TavilyParams)
 def _tavily(params: TavilyParams, settings: Settings | None = None, **_: Any) -> TavilySearch:
-    return TavilySearch(params, api_key=settings.tavily_api_key if settings else None)
+    return TavilySearch(params, api_key=secret(settings.tavily_api_key) if settings else None)

@@ -11,7 +11,13 @@ from researchkit.config import load_config
 from researchkit.core import registry
 from researchkit.runtime import build_context, run_question, save_result
 
-app = typer.Typer(no_args_is_help=True, add_completion=False, help="Multi-agent research team.")
+# Locals in tracebacks would print API keys and fetched page text.
+app = typer.Typer(
+    no_args_is_help=True,
+    add_completion=False,
+    pretty_exceptions_show_locals=False,
+    help="Multi-agent research team.",
+)
 
 CONFIG = typer.Option("configs/systems/multi.yaml", "--config", "-c", help="System config (YAML).")
 OVERRIDE = typer.Option(

@@ -7,7 +7,7 @@ from typing import Any, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from researchkit.config import Settings
+from researchkit.config import Settings, secret
 from researchkit.core.registry import LLM_CLIENTS
 from researchkit.core.schemas import Usage
 from researchkit.llm.schema import parse_json, strict_schema
@@ -87,6 +87,6 @@ def _openai(
 ) -> OpenAICompatLLM:
     return OpenAICompatLLM(
         params,
-        api_key=settings.openai_api_key if settings else None,
+        api_key=secret(settings.openai_api_key) if settings else None,
         base_url=settings.openai_base_url if settings else None,
     )
