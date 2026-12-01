@@ -169,7 +169,8 @@ Environment variables (`.env`): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENAI_B
 | Metric | How it is computed |
 |---|---|
 | Rubric score | Judge scores accuracy, completeness, citation quality and structure from 0 to 1 (`evals/rubric.yaml`). `heuristic` offline, `llm` live |
-| Citation validity | Share of citations whose URL a researcher actually fetched |
+| Citation validity | Share of citations whose URL a researcher actually fetched; `[n]` markers with no source count as invalid |
+| Citation coverage | Share of report sentences that carry a citation (in `summary.json`; offline 0.92 single, 0.96 multi) |
 | Citation support | Share of cited sentences whose words overlap the quoted evidence (lexical proxy, threshold 0.6) |
 | Key-fact recall | Share of a question's `key_facts` found in the report |
 | Unique sources, time, cost, LLM calls | From the run result |
@@ -223,6 +224,8 @@ CI runs lint, tests and the offline ablation on Python 3.11 and 3.13, and posts 
 - The offline baseline proves the plumbing, not the quality. Its reports are extracted sentences, and on the toy corpus the critic never changes the outcome.
 - Citation support is a lexical proxy. It can pass a paraphrase that changes meaning, or fail a correct one.
 - An LLM judge from the same model family may favor its own writing. Swap `judge.llm` to another provider to check.
+- Judge calls are not metered: the cost column covers the research run only, and the judge's spend is outside the per-report cap.
+- The budget is checked before each call, so calls already in flight can push spend past the cap by up to `concurrency.llm` calls (4 by default).
 - The SSRF guard checks addresses before connecting, so DNS rebinding between check and connect is not covered. Run live fetches from a network without access to internal services.
 - Fetched pages can carry prompt injection. Pages are wrapped as untrusted data and agents have no side-effecting tools, which limits but does not remove the risk.
 - PDFs and pages that need JavaScript are skipped.
