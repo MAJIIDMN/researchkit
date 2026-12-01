@@ -37,7 +37,7 @@ ablation:         ## compare SYSTEMS on DATASET, write runs/ablation-<stamp>/abl
 	$(RUN) researchkit ablation $(foreach c,$(SYSTEMS),-c $(c)) -d $(DATASET)
 
 serve:            ## live trace viewer on http://localhost:8501
-	$(RUN) streamlit run app/trace_viewer.py
+	$(RUN) streamlit run app/trace_viewer.py --server.address=127.0.0.1
 
 stages:           ## list the implementations each stage can use
 	$(RUN) researchkit stages
