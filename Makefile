@@ -4,7 +4,7 @@ unexport PYTHONPATH
 RUN := uv run --no-sync
 CONFIG ?= configs/systems/multi.yaml
 DATASET ?= evals/toy_questions.jsonl
-SYSTEMS ?= configs/systems/single.yaml configs/systems/multi_no_critic.yaml configs/systems/multi.yaml
+SYSTEMS ?= configs/systems/single.yaml configs/systems/multi_no_critic.yaml configs/systems/multi.yaml configs/systems/multi_data.yaml
 QUESTION ?= How did kelp farming change the economy, and how did the tern colony recover?
 
 .PHONY: help setup lint format test run eval ablation serve stages docker

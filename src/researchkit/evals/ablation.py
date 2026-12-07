@@ -19,6 +19,7 @@ COLUMNS = [
     ("unique_sources", "Unique sources"),
     ("seconds_per_report", "Time (s)"),
     ("cost_usd_per_report", "Cost (USD)"),
+    ("data_usd_per_report", "Data (USD)"),
     ("llm_calls_per_report", "LLM calls"),
 ]
 
@@ -26,7 +27,7 @@ COLUMNS = [
 def _fmt(key: str, value: Any) -> str:
     if value is None:
         return "n/a"
-    if key == "cost_usd_per_report":
+    if key in ("cost_usd_per_report", "data_usd_per_report"):
         return f"{value:.4f}"
     if isinstance(value, float):
         return f"{value:.3f}" if key == "seconds_per_report" else f"{value:.2f}"

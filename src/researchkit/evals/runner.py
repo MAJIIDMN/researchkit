@@ -26,6 +26,7 @@ class EvalRow(BaseModel):
     metrics: dict[str, Any]
     llm_calls: int
     cost_usd: float
+    data_cost_usd: float = 0.0
     duration_s: float
     errors: list[str]
 
@@ -53,6 +54,7 @@ def summarize(rows: list[EvalRow]) -> dict[str, Any]:
         **{f"score.{c}": _mean([r.scores.get(c) for r in rows]) for c in criteria},
         **{m: _mean([r.metrics.get(m) for r in rows]) for m in metric_names},
         "cost_usd_per_report": _mean([r.cost_usd for r in rows]),
+        "data_usd_per_report": _mean([r.data_cost_usd for r in rows]),
         "seconds_per_report": _mean([r.duration_s for r in rows]),
         "llm_calls_per_report": _mean([float(r.llm_calls) for r in rows]),
         "runs_with_errors": sum(bool(r.errors) for r in rows),
@@ -93,6 +95,7 @@ async def evaluate(
                 metrics=metrics.model_dump(),
                 llm_calls=result.usage.calls,
                 cost_usd=round(result.usage.cost_usd, 6),
+                data_cost_usd=result.data_cost_usd,
                 duration_s=result.duration_s,
                 errors=errors,
             )
