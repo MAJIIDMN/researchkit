@@ -34,6 +34,9 @@ web = [
 ui = [
     "streamlit>=1.67",
 ]
+data = [
+    "mcp-open-data[payments]",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "anyio>=4.6", "ruff>=0.6", "pre-commit>=4.0"]
@@ -60,3 +63,6 @@ addopts = "-q -m 'not live'"
 markers = ["live: calls real search or LLM APIs (run with -m live)"]
 # trafilatura imports urllib3's SOCKS module, which warns when PySocks is absent; we never use SOCKS.
 filterwarnings = ["ignore:SOCKS support in urllib3:urllib3.exceptions.DependencyWarning"]
+
+[tool.uv.sources]
+mcp-open-data = { git = "https://github.com/MAJIIDMN/mcp-open-data", rev = "v0.2.0" }

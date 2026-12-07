@@ -1,0 +1,8 @@
+# Offline multi-agent team that can also buy open data per call: the Marrow Isle stub behind a real
+# x402 paywall with the local facilitator (signatures checked, nothing settles). Needs the data extra.
+extends: multi.yaml
+name: multi_data
+open_data:
+  server: fixture
+  default_countries: [MRW]
+  url_base: https://data.marrow-isle.example/indicator

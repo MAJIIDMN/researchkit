@@ -39,6 +39,39 @@ class ConcurrencyConfig(BaseModel):
     fetch: int = Field(8, ge=1)
 
 
+class OpenDataConfig(BaseModel):
+    """Paid open data: researchers buy World Bank series per call from an x402-paid MCP server."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    server: str = Field(
+        ...,
+        description="Streamable HTTP URL of a paid mcp-open-data server, or 'fixture' for the "
+        "offline Marrow Isle stub (local facilitator, throwaway key, nothing settles).",
+    )
+    payees: list[str] = Field(
+        default_factory=list,
+        description="Addresses the wallet may pay; required for a remote server.",
+    )
+    max_usd_per_report: float = Field(0.01, gt=0, description="Data spend cap for one report.")
+    max_usd_per_call: float = Field(0.002, gt=0)
+    max_usd_per_day: float | None = Field(
+        1.0, gt=0, description="Needs `ledger` to hold across runs."
+    )
+    ledger: str | None = Field(None, description="JSONL of every payment; the daily cap reads it.")
+    indicators_per_search: int = Field(
+        2, ge=1, le=10, description="Data hits added to each search."
+    )
+    default_countries: list[str] = Field(
+        default_factory=list, description="ISO3 codes used when a query names no country."
+    )
+    most_recent_years: int = Field(15, ge=1, le=60)
+    url_base: str = Field(
+        "https://data.worldbank.org/indicator",
+        description="Data hits link here; fetches of it are paid.",
+    )
+
+
 class ResearchConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -64,6 +97,9 @@ class ResearchConfig(BaseModel):
         "configs/pricing.yaml", description="Per-model prices for cost accounting."
     )
     runs_dir: str = "runs"
+    open_data: OpenDataConfig | None = Field(
+        None, description="Add paid World Bank data to search and fetch; needs the `data` extra."
+    )
 
     @field_validator("plugins")
     @classmethod
@@ -86,6 +122,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     openai_base_url: str | None = None
     tavily_api_key: SecretStr | None = None
+    data_wallet_key: SecretStr | None = None  # testnet key that pays for open data
 
 
 def secret(value: SecretStr | None) -> str | None:

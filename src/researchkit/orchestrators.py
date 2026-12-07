@@ -71,6 +71,8 @@ class Pipeline:
             sources=ctx.notes.sources,
             errors=self.errors,
             usage=ctx.budget.usage,
+            data_cost_usd=round(ctx.open_data.spent_usd, 6) if ctx.open_data else 0.0,
+            data_purchases=ctx.open_data.purchases if ctx.open_data else 0,
             duration_s=round(time.perf_counter() - started, 3),
         )
         ctx.tracer.emit(

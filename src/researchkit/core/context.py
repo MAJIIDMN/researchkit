@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from researchkit.config import ResearchConfig, Settings
 from researchkit.core.budget import Budget
@@ -24,3 +25,4 @@ class RunContext:
     tracer: Tracer
     llm: MeteredLLM
     tools: Toolbox
+    open_data: Any = None  # tools.opendata.OpenDataSource when `open_data:` is configured

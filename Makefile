@@ -12,8 +12,8 @@ QUESTION ?= How did kelp farming change the economy, and how did the tern colony
 help:             ## list targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/'
 
-setup:            ## install the package, dev tools and every extra (llm, web, ui)
-	uv sync --extra llm --extra web --extra ui
+setup:            ## install the package, dev tools and every extra (llm, web, ui, data)
+	uv sync --extra llm --extra web --extra ui --extra data
 	@test -f .env || cp .env.example .env
 
 lint:             ## ruff lint and format check

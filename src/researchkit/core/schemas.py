@@ -113,4 +113,6 @@ class RunResult(_Model):
     sources: list[str] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     usage: Usage = Field(default_factory=Usage)
+    data_cost_usd: float = 0.0
+    data_purchases: int = 0
     duration_s: float = 0.0

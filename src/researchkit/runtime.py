@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,22 +45,37 @@ def build_context(
         load_prices(config.pricing),
         config.concurrency.llm,
     )
+    search = SEARCH.create(config.search, settings=settings)
+    fetcher = FETCHERS.create(config.fetcher, settings=settings)
+    open_data = None
+    if config.open_data is not None:
+        from researchkit.tools.opendata import OpenDataFetcher, OpenDataSearch, OpenDataSource
+
+        open_data = OpenDataSource(config.open_data, settings, tracer)
+        search, fetcher = OpenDataSearch(search, open_data), OpenDataFetcher(fetcher, open_data)
     tools = Toolbox(
-        SEARCH.create(config.search, settings=settings),
-        FETCHERS.create(config.fetcher, settings=settings),
+        search,
+        fetcher,
         notes,
         tracer,
         config.concurrency.search,
         config.concurrency.fetch,
     )
-    return RunContext(run_id, run_dir, config, settings, notes, budget, tracer, llm, tools)
+    return RunContext(
+        run_id, run_dir, config, settings, notes, budget, tracer, llm, tools, open_data
+    )
 
 
 async def run_question(question: str, ctx: RunContext) -> RunResult:
     orchestrator = ORCHESTRATORS.create(ctx.config.orchestrator, ctx=ctx)
     try:
-        async with asyncio.timeout(ctx.config.budget.run_timeout_s):
-            return await orchestrator.run(question)
+        async with contextlib.AsyncExitStack() as stack:
+            # Entered here, in the task that runs the question, so the MCP connection's task group
+            # opens and closes in one task while researchers share it from their own tasks.
+            if ctx.open_data is not None:
+                await stack.enter_async_context(ctx.open_data)
+            async with asyncio.timeout(ctx.config.budget.run_timeout_s):
+                return await orchestrator.run(question)
     finally:
         ctx.tracer.close()
 
