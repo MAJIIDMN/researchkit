@@ -28,13 +28,14 @@ Live results (Claude + Tavily, LLM judge): **TBD**. No paid runs have been made 
 
 Offline smoke test on the fictional fixture corpus, **not final results**. These numbers come from heuristic agents with no LLM, so they show that the pipeline and metrics work, not how good the reports are. Reproduce with `make ablation`:
 
-| System | Rubric score | Citation support | Citation validity | Key-fact recall | Unique sources | Time (s) | Cost (USD) | LLM calls |
-|---|---|---|---|---|---|---|---|---|
-| single | 0.95 | 1.00 | 1.00 | 0.70 | 1.67 | 0.001 | 0.0000 | 0.00 |
-| multi_no_critic | 0.99 | 1.00 | 1.00 | 0.87 | 2.67 | 0.002 | 0.0000 | 0.00 |
-| multi | 0.99 | 1.00 | 1.00 | 0.87 | 2.67 | 0.002 | 0.0000 | 0.00 |
+| System | Rubric score | Citation support | Citation validity | Key-fact recall | Unique sources | Time (s) | Cost (USD) | Data (USD) | LLM calls |
+|---|---|---|---|---|---|---|---|---|---|
+| single | 0.95 | 1.00 | 1.00 | 0.70 | 1.67 | 0.001 | 0.0000 | 0.0000 | 0.00 |
+| multi_no_critic | 0.99 | 1.00 | 1.00 | 0.87 | 2.67 | 0.002 | 0.0000 | 0.0000 | 0.00 |
+| multi | 0.99 | 1.00 | 1.00 | 0.87 | 2.67 | 0.002 | 0.0000 | 0.0000 | 0.00 |
+| multi_data | 0.99 | 1.00 | 1.00 | 0.85 | 3.08 | 0.055 | 0.0000 | 0.0015 | 0.00 |
 
-Offline, splitting the question across researchers raises key-fact recall from 0.70 to 0.87. The rules critic adds nothing on this corpus because the first round already meets its coverage thresholds. The heuristic judge only checks report shape, so its rubric score saturates near 1.
+Offline, splitting the question across researchers raises key-fact recall from 0.70 to 0.87. The rules critic adds nothing on this corpus because the first round already meets its coverage thresholds. The heuristic judge only checks report shape, so its rubric score saturates near 1. Letting the team buy open data (`multi_data`, see [Paid open data](#paid-open-data-x402)) adds sources at $0.0015 of testnet USDC per report, but recall dips to 0.85: data fetches use tool calls that would otherwise go to web pages, and the extractive researcher rarely quotes a data row.
 
 ## Features
 
@@ -47,7 +48,8 @@ Offline, splitting the question across researchers raises key-fact recall from 0
 - **Web tools**: Tavily search and an HTTP fetcher with an SSRF guard (public addresses only, redirects re-checked, body size capped).
 - **Offline baseline.** Heuristic agents, a fixture corpus and a scripted LLM run the whole pipeline with no key, no GPU and no network. CI uses it.
 - **Trace.** JSONL events per run with OpenTelemetry GenAI attribute names, plus a Streamlit viewer that follows a run live.
-- **Ablation** of the three systems in one command, with a Markdown table.
+- **Paid open data.** Researchers can buy World Bank series per call from an [x402](https://docs.x402.org)-paid MCP server, through a wallet whose caps code enforces (per call, per report, per day, allow-listed payee). Data spend is reported next to model spend.
+- **Ablation** of the systems in one command, with a Markdown table.
 
 ## Architecture
 
@@ -78,7 +80,7 @@ Prerequisites: [uv](https://docs.astral.sh/uv/) 0.13+, GNU Make, git. uv install
 ```bash
 git clone https://github.com/MAJIIDMN/multi-agent-research-team && cd multi-agent-research-team
 cp .env.example .env
-make setup          # uv sync with dev tools and the llm, web and ui extras
+make setup          # uv sync with dev tools and the llm, web, ui and data extras
 make test           # 115 tests, offline
 make run            # one question through the offline multi-agent team
 make serve          # trace viewer on http://localhost:8501
@@ -138,6 +140,34 @@ Live runs spend money. Each one is capped at $1.00 of model spend per report (`b
 
 Search results and fetched pages are cached in `.cache/` (git-ignored, because Tavily's terms forbid redistributing results).
 
+## Paid open data (x402)
+
+With `open_data:` in the config, researchers can buy data. Search adds World Bank indicator hits next to the web results, using the free tools of a paid [mcp-open-data](https://github.com/MAJIIDMN/mcp-open-data) server. Fetching such a hit calls its paid `wb_get_indicator_data` tool, pays $0.001 of testnet USDC on Base Sepolia, and renders the rows as sentences ("Marrow Isle: Population, total was 12,500 in 1990." in the offline fixture), so researchers quote and cite data exactly like a web page and the citation check still applies.
+
+The model never decides what to pay. One wallet per report, shared by all researchers, pays only allow-listed payees and refuses anything above `max_usd_per_call`, `max_usd_per_report` or `max_usd_per_day`; reservations are taken under a lock, so parallel researchers cannot overspend between them. A refused or failed purchase becomes a page error and the researcher carries on. Failed tool calls are not charged.
+
+```bash
+uv sync --extra data
+uv run researchkit run "How did the population change after the cod fishery collapsed?" -c configs/systems/multi_data.yaml
+```
+
+Offline, `fixture` serves fictional Marrow Isle data behind the real x402 paywall with a local facilitator: signatures, amounts and nonces are checked and nothing settles on chain. `result.json` records `data_cost_usd` and `data_purchases`, and the trace has a `tool.pay` event per purchase.
+
+Live, against your own paid server (`make serve-paid` in mcp-open-data):
+
+```bash
+# .env: DATA_WALLET_KEY=<Base Sepolia key funded with test USDC from faucet.circle.com>
+uv run researchkit run "How did GDP per capita change in Indonesia and Vietnam?" -c configs/live/multi_data.yaml
+```
+
+| Key (`open_data.`) | Default | Meaning |
+|---|---|---|
+| `server` | required | Streamable HTTP URL of a paid server, or `fixture` |
+| `payees` | `[]` | Addresses the wallet may pay (required for a remote server) |
+| `max_usd_per_call` / `max_usd_per_report` / `max_usd_per_day` | 0.002 / 0.01 / 1.00 | Spending caps; the daily cap reads `ledger` |
+| `indicators_per_search` | 2 | Data hits added to each search |
+| `default_countries` | `[]` | ISO3 codes used when a query names no country |
+
 ## Configuration
 
 Systems are YAML files. `extends:` merges a parent config, and `-s key.path=value` overrides any field from the command line:
@@ -162,7 +192,7 @@ uv run researchkit run "When did the tidal plant open?" -s critic.impl=none -s b
 | `budget.max_llm_calls` / `max_cost_usd` | unset offline; 60 / $1.00 live | Hard caps checked before each LLM call |
 | `plugins` | `[]` | Modules imported before validation, to register your own adapters |
 
-Environment variables (`.env`): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `TAVILY_API_KEY`.
+Environment variables (`.env`): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `TAVILY_API_KEY`, `DATA_WALLET_KEY` (testnet key for paid open data).
 
 ## Evaluation
 

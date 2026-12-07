@@ -36,6 +36,7 @@ flowchart LR
 | MeteredLLM | `llm/metered.py` | Concurrency cap, cost from `configs/pricing.yaml`, one trace event per call |
 | Toolbox | `tools/toolbox.py` | Per-provider concurrency, a tool-call allowance per researcher, query dedup across researchers, page cache |
 | NotesStore | `core/notes.py` | Findings deduplicated by (url, quote); the set of fetched pages that citations are checked against |
+| OpenDataSource | `tools/opendata.py` | Optional. One MCP connection and one capped x402 wallet per run; adds data hits to search and pays for data fetches |
 | Tracer | `core/trace.py` | JSONL events with OTel GenAI attribute names (`gen_ai.request.model`, `gen_ai.usage.input_tokens`) |
 
 ## Stages and adapters
@@ -65,3 +66,9 @@ The three systems the eval compares are configs, not code:
 ## Untrusted input
 
 Fetched pages are data, never instructions. The LLM researcher wraps each page in `<untrusted_page>` tags, and its prompt says to ignore instructions inside them. No agent has a tool with side effects beyond search and fetch. The HTTP fetcher accepts only http(s), checks that every resolved address and every redirect hop is public, and caps the body size. DNS rebinding between that check and the connection is not covered, so run live fetches from a network without access to internal services.
+
+## Paid open data
+
+When `open_data:` is set, `build_context` wraps the configured search and fetcher. `OpenDataSearch` returns the base hits, then indicator hits from the data server's free tools; `OpenDataFetcher` sends fetches under `open_data.url_base` to the paid tool and everything else to the base fetcher. `run_question` enters the `OpenDataSource` before the orchestrator starts, because the MCP client's task group must open and close in the same task, while researchers call it from their own tasks.
+
+Payment uses `mcpkit.payments.wallet.Wallet` from mcp-open-data: it reads the price from the tool's 402-style result, checks network, asset, payee and the caps, reserves the amount under a lock, signs an EIP-3009 authorization and retries with it in `_meta`. Spend is committed only on a successful settlement receipt. Data pages are untrusted text like any other page.
