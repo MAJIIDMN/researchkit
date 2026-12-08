@@ -61,7 +61,7 @@ The three systems the eval compares are configs, not code:
 - `multi_no_critic`: the multi-agent team with the `none` critic.
 - `multi`: the multi-agent team with the critic loop.
 
-`configs/systems/` holds the offline versions and `configs/live/` the Claude + Tavily versions.
+`configs/systems/` holds the offline versions; projects add live versions (for example Claude + Tavily) in `configs/live/`.
 
 ## Untrusted input
 

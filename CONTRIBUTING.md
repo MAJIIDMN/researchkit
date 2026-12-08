@@ -5,7 +5,7 @@ Bug reports, new stage adapters (search providers, planners, critics) and better
 ## Setup
 
 ```bash
-git clone https://github.com/MAJIIDMN/multi-agent-research-team && cd multi-agent-research-team
+git clone https://github.com/MAJIIDMN/researchkit && cd researchkit
 make setup                     # uv sync with dev tools and the llm, web and ui extras
 uv run pre-commit install
 make lint test ablation        # all offline: no keys, no network
