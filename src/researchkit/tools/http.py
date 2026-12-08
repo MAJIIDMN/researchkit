@@ -85,7 +85,7 @@ class HttpFetcherParams(BaseModel):
         3_000_000, description="Larger bodies are cut off, not loaded into memory."
     )
     max_redirects: int = 5
-    user_agent: str = "researchkit/0.1 (+https://github.com/MAJIIDMN/multi-agent-research-team)"
+    user_agent: str = "researchkit/0.2 (+https://github.com/MAJIIDMN/researchkit)"
     cache_dir: str | None = ".cache/pages"
 
 
