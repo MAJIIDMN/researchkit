@@ -1,4 +1,5 @@
 import json
+from importlib.util import find_spec
 
 import pytest
 
@@ -27,9 +28,7 @@ def test_viewer_renders_a_finished_run(tmp_path, monkeypatch):
         "report": {"invalid_citations": []},
     }
     (run / "result.json").write_text(json.dumps(result))
-    app = str(
-        (__import__("pathlib").Path(__file__).parents[2] / "app" / "trace_viewer.py").resolve()
-    )
+    app = find_spec("researchkit.trace_app").origin
     monkeypatch.chdir(tmp_path)
     at = AppTest.from_file(app, default_timeout=30).run()
     assert not at.exception
@@ -38,9 +37,7 @@ def test_viewer_renders_a_finished_run(tmp_path, monkeypatch):
 
 
 def test_viewer_explains_empty_state(tmp_path, monkeypatch):
-    app = str(
-        (__import__("pathlib").Path(__file__).parents[2] / "app" / "trace_viewer.py").resolve()
-    )
+    app = find_spec("researchkit.trace_app").origin
     monkeypatch.chdir(tmp_path)
     at = AppTest.from_file(app, default_timeout=30).run()
     assert not at.exception

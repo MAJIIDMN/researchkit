@@ -1,6 +1,6 @@
 """Live trace viewer: start a run or open an old one, and follow who did what.
 
-make serve        # http://localhost:8501
+researchkit serve        # http://localhost:8501, from the project directory (configs/ and runs/)
 """
 
 from __future__ import annotations

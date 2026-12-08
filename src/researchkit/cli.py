@@ -123,5 +123,26 @@ def stages() -> None:
         typer.echo(f"{name:<13} {', '.join(reg.names())}")
 
 
+@app.command()
+def serve(
+    host: str = typer.Option("127.0.0.1", help="Bind address; 0.0.0.0 inside a container."),
+    port: int = typer.Option(8501),
+) -> None:
+    """Open the trace viewer (needs the ui extra) over ./configs and ./runs."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    viewer = Path(__file__).with_name("trace_app.py")
+    args = [
+        "run",
+        str(viewer),
+        f"--server.address={host}",
+        f"--server.port={port}",
+        "--server.headless=true",
+    ]
+    raise typer.Exit(subprocess.call([sys.executable, "-m", "streamlit", *args]))
+
+
 if __name__ == "__main__":
     app()
